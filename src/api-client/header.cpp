@@ -77,6 +77,7 @@ ApiDisplayInputs createApiHeaders() {
   inputs.panelId = display_panel_rev_string();
   inputs.specialFunction = special_function;
   inputs.specialFunctionChosen = special_function_chosen;
+  inputs.button = wake_button;
   inputs.imageCached = bUsedCachedImage;
   inputs.prevWakeTime = iPrevWakeTime;
   inputs.resetReason = resetReasonName(esp_reset_reason());

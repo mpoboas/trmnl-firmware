@@ -57,6 +57,29 @@ static uint64_t timerSleepUs([[maybe_unused]] bool keep_timer) {
  * @param keep_timer sleep until the last sleep's timer, not for the refresh interval
  * @return none
  */
+#if defined(BOARD_SEEED_RETERMINAL_E1002)
+#include "driver/rtc_io.h"
+
+// Wake on the reTerminal buttons. GPIO3 keeps the official EXT0 wake (it does not wake when
+// included in the EXT1 mask on the E1002); GPIO4 and GPIO5 wake through EXT1, any of them low.
+static void setupReTerminalButtonWake(void) {
+  Log_info("Buttons before sleep: GPIO3=%d GPIO4=%d GPIO5=%d", digitalRead(3), digitalRead(4), digitalRead(5));
+  // Green button (GPIO3): same EXT0 wake as the official firmware
+  esp_err_t e0 = esp_sleep_enable_ext0_wakeup(GPIO_NUM_3, 0);
+  // Right (GPIO4) and left (GPIO5): EXT1, any of them low
+  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
+  const gpio_num_t pins[] = {GPIO_NUM_4, GPIO_NUM_5};
+  for (gpio_num_t pin : pins) {
+    rtc_gpio_init(pin);
+    rtc_gpio_set_direction(pin, RTC_GPIO_MODE_INPUT_ONLY);
+    rtc_gpio_pullup_en(pin);
+    rtc_gpio_pulldown_dis(pin);
+  }
+  esp_err_t e1 = esp_sleep_enable_ext1_wakeup((1ULL << 4) | (1ULL << 5), ESP_EXT1_WAKEUP_ANY_LOW);
+  Log_info("Button wake setup: ext0=%d ext1=%d", (int)e0, (int)e1);
+}
+#endif
+
 static void enterSleep(bool keep_timer) {
   Log.info("%s [%d]: go to sleep\r\n", __FILE__, __LINE__);
   submitStoredLogs();
@@ -117,6 +140,8 @@ static void enterSleep(bool keep_timer) {
 #elif defined(CONFIG_IDF_TARGET_ESP32S3)
 #ifdef BOARD_TRMNL_X
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_INTERRUPT, 0);
+#elif defined(BOARD_SEEED_RETERMINAL_E1002)
+  setupReTerminalButtonWake();
 #else
   esp_sleep_enable_ext0_wakeup((gpio_num_t)pDevice->interrupt_pin, 0);
 #endif
@@ -185,6 +210,8 @@ void goToSleepButtonOnly(void) {
 #elif CONFIG_IDF_TARGET_ESP32S3
 #ifdef BOARD_TRMNL_X
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_INTERRUPT, 0);
+#elif defined(BOARD_SEEED_RETERMINAL_E1002)
+  setupReTerminalButtonWake();
 #else
   esp_sleep_enable_ext0_wakeup((gpio_num_t)pDevice->interrupt_pin, 0);
 #endif

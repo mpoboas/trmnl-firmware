@@ -112,9 +112,33 @@ void startBoardHardware(const WakeContext &wake, uint32_t init_time) {
   bool double_click = false;
   if (wake.gpio) {
     Log_info("GPIO wakeup detected (%d)", wake.reason);
+#if defined(BOARD_SEEED_RETERMINAL_E1002)
+    // Left (GPIO5) = previous screen, right (GPIO4) = next screen, green (GPIO3) = refresh the current screen.
+    // The green button keeps its long-press (settings portal) and double-click (special function) actions.
+    uint64_t ext1_pins = wake.reason == ESP_SLEEP_WAKEUP_EXT1 ? esp_sleep_get_ext1_wakeup_status() : 0;
+    Log_info("ext1 wakeup pin status: 0x%llx", ext1_pins);
+    if ((ext1_pins & (1ULL << 5)) != 0 || digitalRead(5) == LOW) {
+      Log_info("Left button (GPIO5) -> previous screen");
+      wake_button = "back";
+      wait_for_serial();
+    } else if ((ext1_pins & (1ULL << 4)) != 0 || digitalRead(4) == LOW) {
+      Log_info("Right button (GPIO4) -> next screen");
+      wake_button = "next";
+      wait_for_serial();
+    } else {
+      ButtonPressResult button = read_button_presses();
+      wait_for_serial();
+      double_click = button_wake_act(button);
+      if (button == ShortPress || button == NoAction) {
+        Log_info("Green button (GPIO3) -> refresh current screen");
+        wake_button = "refresh";
+      }
+    }
+#else
     ButtonPressResult button = read_button_presses();
     wait_for_serial();
     double_click = button_wake_act(button);
+#endif
   } else {
     wait_for_serial();
     Log_info("Non-GPIO wakeup (%d) -> didn't read buttons", wake.reason);

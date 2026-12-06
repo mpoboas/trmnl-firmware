@@ -44,6 +44,7 @@ extern uint32_t time_since_sleep;
 extern float battery_voltage; // read at wake, before the display and WiFi draw current
 extern esp_sleep_wakeup_cause_t wakeup_reason;
 extern SPECIAL_FUNCTION special_function;
+extern String wake_button; // reTerminal E-series: "back", "next" or "refresh" when a front button woke the device
 extern bool special_function_chosen; // picked on the device (TRMNL X touch menu), not the saved one
 extern bool stay_awake_for_touchbar; // TRMNL X: stay awake and online after the screen for more touch bar taps
 extern int last_wifi_rssi;              // RTC: signal strength (dBm) at the last connection, 0 if unknown

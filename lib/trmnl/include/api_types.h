@@ -77,6 +77,7 @@ struct ApiDisplayInputs {
   int displayHeight;
   SPECIAL_FUNCTION specialFunction;
   bool specialFunctionChosen; // picked on the device: the header names it instead of saying "true"
+  String button; // reTerminal front button that woke the device: back, next or refresh; empty = header omitted
   UsbStatus usbStatus;
   bool imageCached;
   int prevWakeTime;
